@@ -1,0 +1,10 @@
+{
+  "name": "tuf-rgb-control-center",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 serve.py",
+    "serve": "python3 serve.py --no-browser",
+    "test": "node tests/ble.test.mjs"
+  }
+}

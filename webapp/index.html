@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TUF RGB Control Center</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='9' width='26' height='14' rx='3' fill='%23ff2d55'/><rect x='6' y='12' width='4' height='3' fill='%23111'/><rect x='11' y='12' width='4' height='3' fill='%23111'/><rect x='16' y='12' width='4' height='3' fill='%23111'/><rect x='21' y='12' width='5' height='3' fill='%23111'/><rect x='9' y='17' width='14' height='3' fill='%23111'/></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="aura" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>TUF RGB</h1>
+        <p>Control Center</p>
+      </div>
+    </div>
+
+    <div class="connection">
+      <span id="connPill" class="pill" data-state="off">
+        <span class="dot"></span><span id="connText">Disconnected</span>
+      </span>
+      <button id="connectBtn" class="btn btn-primary" type="button">Connect</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="layout" id="main-layout">
+    <!-- Keyboard preview -->
+    <section class="card hero">
+      <div class="hero-head">
+        <div>
+          <h2>TUF Dash F15 <span class="muted">· FX517</span></h2>
+          <p class="muted" id="previewNote">Preview only. Connect to control the keyboard.</p>
+        </div>
+        <div class="chips" aria-live="polite">
+          <span class="chip"><span class="chip-swatch" id="chipSwatch"></span><span id="chipColor">#FFFFFF</span></span>
+          <span class="chip" id="chipPower">Off</span>
+          <span class="chip" id="chipMode">Solid</span>
+          <span class="chip" id="chipBright">25%</span>
+          <span class="chip" id="chipSpeed">Speed 5</span>
+        </div>
+      </div>
+
+      <div class="laptop">
+        <div class="deck">
+          <div class="deck-grille" aria-hidden="true"></div>
+          <div id="keyboard" class="keyboard" role="img" aria-label="Keyboard backlight preview"></div>
+          <div class="touchpad" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Color -->
+    <section class="card card-color control">
+      <div class="card-head"><h3>Color</h3><span class="hint" id="colorHint"></span></div>
+
+      <div class="picker" id="picker">
+        <canvas id="svCanvas" width="360" height="220"></canvas>
+        <div id="svCursor" class="sv-cursor"></div>
+      </div>
+      <input id="hue" class="hue" type="range" min="0" max="359" step="1" aria-label="Hue">
+
+      <div class="color-inputs">
+        <label>Hex<input id="hexInput" maxlength="7" spellcheck="false" autocomplete="off"></label>
+        <label>R<input id="rInput" type="number" min="0" max="255" inputmode="numeric"></label>
+        <label>G<input id="gInput" type="number" min="0" max="255" inputmode="numeric"></label>
+        <label>B<input id="bInput" type="number" min="0" max="255" inputmode="numeric"></label>
+      </div>
+
+      <div class="swatches" id="swatches" aria-label="Presets"></div>
+    </section>
+
+    <!-- Effects -->
+    <section class="card card-effects control">
+      <div class="card-head"><h3>Effect</h3></div>
+
+      <div class="modes" id="modes">
+        <button class="mode" type="button" data-mode="SOLID"><span class="mode-icon" data-icon="SOLID"></span><span>Solid</span></button>
+        <button class="mode" type="button" data-mode="BREATHE"><span class="mode-icon" data-icon="BREATHE"></span><span>Breathe</span></button>
+        <button class="mode" type="button" data-mode="BLINK"><span class="mode-icon" data-icon="BLINK"></span><span>Blink</span></button>
+        <button class="mode" type="button" data-mode="RAINBOW"><span class="mode-icon" data-icon="RAINBOW"></span><span>Rainbow</span></button>
+      </div>
+
+      <div class="slider-row">
+        <label for="speed">Speed</label>
+        <output id="speedOut">5</output>
+      </div>
+      <input id="speed" class="range" type="range" min="1" max="10" step="1">
+      <div class="scale"><span>Slow</span><span>Fast</span></div>
+    </section>
+
+    <!-- Power & brightness -->
+    <section class="card card-power control">
+      <div class="card-head"><h3>Power</h3></div>
+
+      <button id="powerBtn" class="power" type="button" aria-pressed="false">
+        <span class="power-ring"><span class="power-icon"></span></span>
+        <span id="powerText">Off</span>
+      </button>
+
+      <div class="slider-row">
+        <label for="brightness">Brightness</label>
+        <output id="brightOut">25%</output>
+      </div>
+      <input id="brightness" class="range" type="range" min="0" max="100" step="1">
+
+      <div class="actions">
+        <button id="saveBtn" class="btn" type="button" title="Store color, brightness, effect and speed on the controller">Save as default</button>
+        <button id="testBtn" class="btn" type="button" title="Cycle red, green, blue, yellow, cyan, magenta, white">Color test</button>
+      </div>
+    </section>
+
+    <!-- Access -->
+    <section class="card card-access">
+      <div class="card-head"><h3>Access</h3><span class="badge" id="lockBadge" data-state="locked">Locked</span></div>
+
+      <form id="authForm" class="stack" autocomplete="on">
+        <input type="text" name="username" value="TUF-RGB" autocomplete="username" hidden>
+        <label class="field">
+          <span>Control password</span>
+          <input id="ctrlPass" type="password" autocomplete="current-password" placeholder="Required to change the lights">
+        </label>
+        <label class="check"><input id="rememberPass" type="checkbox"> Remember on this computer</label>
+        <button id="authBtn" class="btn" type="submit">Unlock</button>
+      </form>
+      <p class="muted small" id="authState">Connect to the controller, then unlock.</p>
+    </section>
+
+    <!-- Firmware -->
+    <section class="card card-firmware">
+      <div class="card-head"><h3>Firmware update</h3></div>
+
+      <div class="stack">
+        <label class="file">
+          <input id="fwFile" type="file" accept=".bin,application/octet-stream">
+          <span class="file-icon" aria-hidden="true"></span>
+          <span id="fwName">Choose tuf-rgb.ino.bin</span>
+        </label>
+        <label class="field">
+          <span>Update password</span>
+          <input id="otaPass" type="password" autocomplete="off" placeholder="OTA password (never stored)">
+        </label>
+        <button id="otaBtn" class="btn btn-primary" type="button" disabled>Upload firmware</button>
+        <div class="progress" aria-hidden="true"><div id="otaBar"></div></div>
+        <p class="muted small" id="otaState">The controller keeps its current firmware if anything fails.</p>
+      </div>
+    </section>
+
+    <!-- Activity -->
+    <section class="card card-log">
+      <div class="card-head"><h3>Activity</h3><button id="clearLog" class="link" type="button">Clear</button></div>
+      <ol id="log" class="log"></ol>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Web Bluetooth · works in Chrome or Edge · served from localhost
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
