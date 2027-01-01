@@ -51,6 +51,21 @@
 #error "secrets.h must define OTA_PASSWORD and CONTROL_PASSWORD"
 #endif
 
+// Refuse to build with the placeholders from secrets.h.example: anyone
+// could read them in the repository. (A lambda, not a function, so the
+// Arduino preprocessor doesn't insert its prototypes here.)
+constexpr auto startsWithPlaceholder = [](const char *s) {
+  const char *p = "place your ";
+  while (*p) {
+    if (*s++ != *p++) return false;
+  }
+  return true;
+};
+static_assert(!startsWithPlaceholder(OTA_PASSWORD),
+              "Set OTA_PASSWORD in secrets.h (it still has the placeholder)");
+static_assert(!startsWithPlaceholder(CONTROL_PASSWORD),
+              "Set CONTROL_PASSWORD in secrets.h (it still has the placeholder)");
+
 #define FW_VERSION "0.3.3"
 
 // ================= HARDWARE =================
