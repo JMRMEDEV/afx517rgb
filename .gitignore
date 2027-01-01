@@ -2,3 +2,4 @@ secrets.h
 /build/
 node_modules/
 dist/
+dist-test/

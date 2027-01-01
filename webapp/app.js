@@ -574,6 +574,45 @@ function bindPicker() {
 
 // ---------------------------------------------------------------- other controls
 
+// "Start with Windows" exists only in the installed desktop app. The state
+// lives in Windows (it can also be changed in Settings > Apps > Startup), so
+// it is read back from there instead of being stored here.
+async function bindStartWithWindows() {
+  const api = window.tufrgbDesktop?.startup;
+  if (!api) return;
+
+  const box = $("startWithWindows");
+  const show = (state) => {
+    $("startupRow").hidden = !state?.supported;
+    box.checked = Boolean(state?.enabled);
+  };
+
+  try {
+    show(await api.get());
+  } catch {
+    return;
+  }
+
+  // Pick up changes made in Windows Settings while the app was open.
+  window.addEventListener("focus", () => api.get().then(show).catch(() => {}));
+
+  box.addEventListener("change", async () => {
+    const wanted = box.checked;
+    box.disabled = true;
+    try {
+      const state = await api.set(wanted);
+      show(state);
+      if (state?.enabled !== wanted) throw new Error("Windows didn't accept the change");
+      log("info", wanted ? "Will start with Windows" : "Won't start with Windows");
+    } catch (error) {
+      toast(`Couldn't change startup setting: ${error.message}`, "error");
+      log("error", `Start with Windows: ${error.message}`);
+    } finally {
+      box.disabled = false;
+    }
+  });
+}
+
 function bindRange(id, key, apply) {
   const input = $(id);
   input.addEventListener("pointerdown", () => { ui.dragging = key; });
@@ -602,6 +641,7 @@ function bindControls() {
   $("autoConnect").addEventListener("change", (event) => {
     localStorage.setItem(AUTO_CONNECT_KEY, event.target.checked ? "on" : "off");
   });
+  bindStartWithWindows();
   $("fwFile").addEventListener("change", fileChosen);
   $("otaPass").addEventListener("input", updateOtaButton);
   $("otaBtn").addEventListener("click", uploadFirmware);

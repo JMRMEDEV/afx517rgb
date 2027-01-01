@@ -68,6 +68,12 @@ automatically on start** in the **Access** card to turn this off. It only
 connects; you still unlock with the password, or automatically if you ticked
 **Remember on this computer**.
 
+**Start with Windows:** tick **Start with Windows** in the **Access** card to
+open the app each time you sign in. It starts minimized on the taskbar and,
+with automatic reconnect on, connects in the background. You can also turn it
+off in **Settings > Apps > Startup**; the checkbox follows that setting.
+Uninstalling the app removes the startup entry.
+
 ### 2. Unlock
 
 Everything except the preview is greyed out until you unlock. In the
@@ -276,6 +282,19 @@ Chromium.
 
    This writes `dist/TUF-RGB-Control-Center-Setup-<version>.exe`. It doesn't
    need `secrets.h`, and the installer contains no passwords.
+
+   To try the installer without touching your own installed copy, build a
+   separate test edition. It has its own app ID, name and folder, so it
+   installs and uninstalls independently:
+
+   ```bash
+   npx electron-builder --win nsis --x64 -c.appId=com.jmrmedev.tufrgb.test \
+     -c.productName="TUF RGB Test" -c.extraMetadata.productName="TUF RGB Test" \
+     -c.nsis.shortcutName="TUF RGB Test" -c.directories.output=dist-test
+   ```
+
+   Running the real installer on a computer that already has the app
+   installed upgrades that copy, even with `/S` and `/D=<folder>`.
 3. Commit and push the version change, for example
    `git commit -am "chore: release 0.4.0"`.
 4. Create the GitHub release and attach the installer:

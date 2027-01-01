@@ -1,7 +1,7 @@
 {
   "name": "tuf-rgb-control-center",
   "productName": "TUF RGB Control Center",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Desktop control center for the TUF RGB keyboard backlight controller.",
   "author": "Josue Martinez-Rodriguez",
   "private": true,
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "smoke": "electron . --smoke=/tmp/tufrgb-smoke.png",
-    "test": "node webapp/tests/ble.test.mjs && node desktop/tests/chooser.test.js",
+    "test": "node webapp/tests/ble.test.mjs && node desktop/tests/chooser.test.js && node desktop/tests/startup.test.js",
     "dist": "electron-builder --win nsis --x64"
   },
   "devDependencies": {
@@ -53,7 +53,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "TUF RGB Control Center",
-      "deleteAppDataOnUninstall": true
+      "deleteAppDataOnUninstall": true,
+      "include": "desktop/build/installer.nsh"
     }
   }
 }
