@@ -9,6 +9,8 @@ Current version: **0.3.2**
 
 ## Contents
 
+- [Install on Windows](#install-on-windows)
+- [Using the Control Center](#using-the-control-center)
 - [Hardware](#hardware)
 - [Commands](#commands)
 - [Controlling it over Bluetooth](#controlling-it-over-bluetooth)
@@ -18,6 +20,113 @@ Current version: **0.3.2**
 - [Troubleshooting](#troubleshooting)
 - [Security notes](#security-notes)
 - [Reference](#reference)
+
+## Install on Windows
+
+The Control Center is a Windows app. Each user installs their own copy.
+Nothing is hosted and no server runs.
+
+**You need:** Windows 10 or 11 (64-bit), a Bluetooth 4.0 or newer adapter, and
+a controller already running firmware 0.3 or newer (see
+[Flashing over USB](#flashing-over-usb) for the first install).
+
+1. Open the [latest release](https://github.com/JMRMEDEV/afx517rgb/releases/latest)
+   and download `TUF-RGB-Control-Center-Setup-<version>.exe`.
+2. Run it. Windows SmartScreen shows **Windows protected your PC** because the
+   installer isn't code-signed. Click **More info**, then **Run anyway**.
+3. In the installer, choose where to install (the default is fine) and click
+   **Install**. It installs for your user only and doesn't ask for
+   administrator rights.
+4. Start **TUF RGB Control Center** from the Start menu or the desktop
+   shortcut.
+
+To update, run the newer installer. It replaces the old version and keeps
+your settings. To uninstall, use **Settings > Apps > Installed apps**. That
+also deletes the app's saved settings, including a remembered password.
+
+## Using the Control Center
+
+You need the controller powered and within Bluetooth range, and its **control
+password**. The app can show the keyboard preview without a connection, so you
+can try colors and effects first.
+
+### 1. Connect
+
+1. Click **Connect** (top right). The status changes to *Connecting…* and
+   then to the controller's name.
+2. If more than one controller is nearby, a window asks which to use. Pick
+   one.
+
+Nothing gets paired in Windows Settings. If Connect fails, see
+[Troubleshooting](#troubleshooting).
+
+### 2. Unlock
+
+Everything except the preview is greyed out until you unlock. In the
+**Access** card, type the control password and click **Unlock**. The badge
+changes from *Locked* to *Unlocked*.
+
+Tick **Remember on this computer** to unlock automatically next time. The
+password is then saved unencrypted in your Windows profile, so don't use it on
+a shared account. A wrong password shows *Wrong password* and blocks new
+attempts for 3 seconds.
+
+You unlock once per connection. If the link drops, reconnect and unlock again.
+
+### 3. Change the lights
+
+| Card | What it does |
+|------|--------------|
+| **Color** | Click in the square for shade and brightness of color, and drag the rainbow bar for the hue. You can also type a hex value (`#FF8000`) or R, G, B numbers, or click one of the 10 presets. |
+| **Effect** | **Solid** is a steady color. **Breathe** fades it in and out. **Blink** switches it on and off. **Rainbow** cycles through all hues and ignores the chosen color. Picking a color while on Rainbow switches back to Solid. |
+| **Speed** | 1 is slowest and 10 is fastest. The label shows how long one cycle takes. |
+| **Power** | Turns the lights on or off. Your settings stay. |
+| **Brightness** | 0 to 100 %. |
+
+Changes apply right away, and the keyboard drawing at the top mirrors what
+the real lights do. The chips above it show the current color, power, effect,
+brightness and speed.
+
+### 4. Keep your settings
+
+The controller forgets changes when it loses power. Click **Save as default**
+to store the current color, brightness, effect and speed. The controller still
+**starts with the lights off**. Press **Power** after plugging it in, and your
+saved look comes back.
+
+**Color test** runs red, green, blue, yellow, cyan, magenta and white for 2
+seconds each. Use it to check that all three color channels work.
+
+### 5. Update the firmware
+
+1. Build the firmware as described in [Building](#building). The app needs
+   the `build\tuf-rgb.ino.bin` file.
+2. In the **Firmware update** card, click the file box and choose the `.bin`.
+3. Type the **update password**. It is different from the control password,
+   and the app never stores it.
+4. Click **Upload firmware** and confirm. A progress bar shows the transfer,
+   which takes about 20 seconds.
+5. The controller restarts by itself and the app reconnects. If it doesn't,
+   click **Connect** again. Log in again with **Unlock**.
+
+If anything goes wrong during an update, the controller keeps its current
+firmware.
+
+### The activity log
+
+The **Activity** card lists every command the app sent (`→`) and every status
+the controller reported (`←`), with errors marked `!`. Use it when something
+doesn't respond, and click **Clear** to empty it.
+
+### Tips
+
+- The controller accepts one Bluetooth connection at a time. Close any other
+  app using it, such as a phone app or a second copy of the Control Center.
+- A weak signal causes dropped connections. Keep the controller away from
+  metal, and see the signal note in [Troubleshooting](#troubleshooting).
+- Only a computer that knows the control password can change the lights over
+  Bluetooth. USB serial needs no password, so anyone with a cable has full
+  control.
 
 ## Hardware
 
@@ -121,22 +230,46 @@ Bluetooth commands are ignored until the client proves it knows
 firmware updates, so the password is never sent over the air. Each
 connection has to authenticate again.
 
-### Control Center (web app)
+### Control Center (desktop app)
 
-The easiest way to control it. It's a local page in Chrome or Edge with a
-live preview of the FX517 keyboard, color picker, effects, speed,
-brightness, power, password unlock, firmware update and an activity log.
+The easiest way to control it. See [Install on Windows](#install-on-windows)
+and [Using the Control Center](#using-the-control-center). It's a normal
+Windows app with a live preview of the FX517 keyboard, color picker, effects,
+speed, brightness, power, password unlock, firmware update and an activity
+log. Settings stay in each user's Windows profile, and nothing is hosted.
+
+**Build the installer** (in WSL, from the repository folder):
+
+```bash
+sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install -y wine32:i386   # once
+npm install
+npm run dist       # writes dist/TUF-RGB-Control-Center-Setup-<version>.exe
+```
+
+Wine is only needed to assemble the Windows installer on Linux. Other npm
+scripts: `npm start` runs the app from source (needs a desktop session, such
+as WSLg), `npm test` runs all tests, and `npm run smoke` loads the app and
+saves a screenshot.
+
+The installer is large (about 120 MB) because it includes its own copy of
+Chromium.
+
+### Control Center (browser version)
+
+The same app also runs in Chrome or Edge from a small local server, without
+installing anything. Use this if you can't or don't want to install the
+desktop app.
 
 Start it on Windows by double-clicking `webapp\start.cmd`, or run:
 
 ```powershell
-\\wsl.localhost\Ubuntu\home\jmrmedev\tuf-rgb\webapp\start.cmd
+\\wsl.localhost\Ubuntu\home\jmrmedev\repos\afx517rgb\webapp\start.cmd
 ```
 
 Or start it from WSL:
 
 ```bash
-cd ~/tuf-rgb/webapp
+cd ~/repos/afx517rgb/webapp
 npm start          # starts the server and opens your Windows browser
 npm run serve      # starts the server only
 ```
@@ -158,7 +291,7 @@ isn't Chrome or Edge, copy the address into one of them. Then:
 **Firmware update** in the app:
 
 1. Choose `build\tuf-rgb.ino.bin`. From Windows, it's at
-   `\\wsl.localhost\Ubuntu\home\jmrmedev\tuf-rgb\build\`.
+   `\\wsl.localhost\Ubuntu\home\jmrmedev\repos\afx517rgb\build\`.
 2. Enter the OTA password and click **Upload firmware**.
 3. The app reconnects after the controller restarts. You only need to click
    Connect again if the restart takes longer than about 20 s.
@@ -189,7 +322,7 @@ One-time setup: `py -3 -m pip install bleak`.
 Send commands as arguments. Quote any command that contains a space:
 
 ```powershell
-py -3 \\wsl.localhost\Ubuntu\home\jmrmedev\tuf-rgb\tools\rgb.py "RGB 0,120,255" B40 BREATHE "SPEED 3"
+py -3 \\wsl.localhost\Ubuntu\home\jmrmedev\repos\afx517rgb\tools\rgb.py "RGB 0,120,255" B40 BREATHE "SPEED 3"
 ```
 
 ```
@@ -239,7 +372,7 @@ arduino-cli core install esp32:esp32@3.3.13
 cp secrets.h.example secrets.h   # then set both passwords in secrets.h
 ```
 
-Build (from `~/tuf-rgb`):
+Build (from `~/repos/afx517rgb`):
 
 ```bash
 arduino-cli compile \
@@ -275,7 +408,7 @@ Update:
 4. Run on Windows:
 
    ```powershell
-   py -3 \\wsl.localhost\Ubuntu\home\jmrmedev\tuf-rgb\tools\ble_ota.py
+   py -3 \\wsl.localhost\Ubuntu\home\jmrmedev\repos\afx517rgb\tools\ble_ota.py
    ```
 
 Expected output:
@@ -471,6 +604,8 @@ sends `SYNC` after each block to confirm the byte count.
 | `tools/tufrgb_ble.py` | Shared code for the two scripts above |
 | `tools/ble_scan.py` | Lists nearby BLE devices |
 | `tools/ble_watch.py` | Watches TUF-RGB advertisements for 25 s and reports signal strength |
-| `webapp/` | Control Center web app (`start.cmd` to run, `npm test` for protocol tests) |
+| `webapp/` | Control Center web app, shared by the desktop and browser versions (`start.cmd` runs the browser version) |
+| `desktop/` | Electron shell, Bluetooth device chooser, app icons and their tests |
+| `package.json` | Desktop app scripts and installer settings (`npm run dist`, `npm test`) |
 | `build/` | Build output |
 | `~/tuf-rgb-v0.1/` | Backup of firmware 0.1 |

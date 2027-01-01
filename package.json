@@ -1,0 +1,59 @@
+{
+  "name": "tuf-rgb-control-center",
+  "productName": "TUF RGB Control Center",
+  "version": "0.3.2",
+  "description": "Desktop control center for the TUF RGB keyboard backlight controller.",
+  "author": "Josue Martinez-Rodriguez",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke=/tmp/tufrgb-smoke.png",
+    "test": "node webapp/tests/ble.test.mjs && node desktop/tests/chooser.test.js",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.jmrmedev.tufrgb",
+    "productName": "TUF RGB Control Center",
+    "artifactName": "TUF-RGB-Control-Center-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop/build"
+    },
+    "files": [
+      "package.json",
+      "desktop/**/*",
+      "webapp/**/*",
+      "!desktop/tests/**",
+      "!webapp/tests/**",
+      "!webapp/serve.py",
+      "!webapp/start.cmd",
+      "!webapp/package.json",
+      "!desktop/make_icons.py"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "desktop/build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TUF RGB Control Center",
+      "deleteAppDataOnUninstall": true
+    }
+  }
+}
