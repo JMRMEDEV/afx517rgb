@@ -1,5 +1,7 @@
 secrets.h
 /build/
+tuf-rgb/build/
+__pycache__/
 node_modules/
 dist/
 dist-test/

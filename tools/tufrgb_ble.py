@@ -25,12 +25,12 @@ AUTH_UUID = uuid(6)
 
 
 def load_password(define: str, env_var: str) -> str:
-    """Environment variable, then the #define in ../secrets.h, then a prompt."""
+    """Environment variable, then the #define in ../tuf-rgb/secrets.h, then a prompt."""
     password = os.environ.get(env_var)
     if password:
         return password
 
-    secrets = SKETCH_DIR / "secrets.h"
+    secrets = SKETCH_DIR / "tuf-rgb" / "secrets.h"
     if secrets.exists():
         pattern = rf'#define\s+{define}\s+"([^"\\]*)"'
         match = re.search(pattern, secrets.read_text())

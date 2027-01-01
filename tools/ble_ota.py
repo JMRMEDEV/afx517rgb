@@ -7,7 +7,7 @@ Run on Windows (WSL has no Bluetooth access):
 
 Password lookup order:
     1. TUF_OTA_PASSWORD environment variable
-    2. OTA_PASSWORD in ../secrets.h (next to the sketch)
+    2. OTA_PASSWORD in ../tuf-rgb/secrets.h
     3. interactive prompt
 """
 

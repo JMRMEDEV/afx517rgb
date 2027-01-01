@@ -1,7 +1,7 @@
 {
   "name": "tuf-rgb-control-center",
   "productName": "TUF RGB Control Center",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Desktop control center for the TUF RGB keyboard backlight controller.",
   "author": "Josue Martinez-Rodriguez",
   "private": true,
@@ -33,7 +33,8 @@
       "!webapp/serve.py",
       "!webapp/start.cmd",
       "!webapp/package.json",
-      "!desktop/make_icons.py"
+      "!desktop/make_icons.py",
+      "!desktop/build/installer.nsh"
     ],
     "win": {
       "target": [

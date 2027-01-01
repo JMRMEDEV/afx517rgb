@@ -203,7 +203,7 @@ function runTest() {
 function saveDefaults() {
   if (!canControl()) return;
   send(`save-${Date.now()}`, "SAVE");
-  toast("Saved on the controller. It still boots with the lights off.", "ok");
+  toast("Saved on the controller. It turns on with these lights when powered up (firmware 0.3.3 or newer).", "ok");
 }
 
 // ---------------------------------------------------------------- device status

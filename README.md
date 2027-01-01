@@ -5,7 +5,7 @@ PWM. You control it over Bluetooth LE or USB serial. Bluetooth light control
 and Bluetooth firmware updates each need their own password. USB serial needs
 no password.
 
-Current version: **0.3.2**
+Current version: **0.3.3**
 
 ## Contents
 
@@ -104,9 +104,12 @@ brightness and speed.
 ### 4. Keep your settings
 
 The controller forgets changes when it loses power. Click **Save as default**
-to store the current color, brightness, effect and speed. The controller still
-**starts with the lights off**. Press **Power** after plugging it in, and your
-saved look comes back.
+to store the current color, brightness, effect and speed. From then on, the
+controller turns on with that look every time it gets power (firmware 0.3.3 or
+newer). A controller that has never been saved starts with the lights off.
+
+To change the look it starts with, set it up and click **Save as default**
+again.
 
 **Color test** runs red, green, blue, yellow, cyan, magenta and white for 2
 seconds each. Use it to check that all three color channels work.
@@ -167,7 +170,8 @@ GPIO ── 100 Ω ── MOSFET gate, and 10 kΩ from gate to GND
 - All grounds must be connected together.
 - The GPIOs are not 5 V tolerant.
 
-The board always boots with the LEDs **off**, even if settings were saved.
+The board boots with the LEDs **off** until settings have been saved with
+`SAVE`. After that, it boots with the saved settings and the LEDs on.
 
 ## Commands
 
@@ -211,7 +215,7 @@ Cycle length for each `SPEED` value:
 
 | Command | Effect |
 |---------|--------|
-| `SAVE` | Store color, brightness, mode and speed in flash. They are loaded at boot. |
+| `SAVE` | Store color, brightness, mode and speed in flash. At every boot after that, the board turns on with them. |
 | `STATUS` | Print the current state. |
 | `TEST` | Show red, green, blue, yellow, cyan, magenta and white for 2 s each at 25 %, then switch off. |
 | `VERSION` | Print the firmware version, the active flash partition (`app0` or `app1`) and the build time. |
@@ -234,7 +238,7 @@ RGB 0,120,255      blue-ish, LEDs on
 B40                40 % brightness
 BREATHE            start breathing
 SPEED 3            slower
-SAVE               keep these settings (still boots OFF)
+SAVE               keep these settings; the board boots with them, lights on
 ```
 
 ## Controlling it over Bluetooth
@@ -272,7 +276,7 @@ Chromium.
 
 1. Set the new version in `package.json` (`"version"`). The installer file
    name comes from it. If the firmware changed too, update `FW_VERSION` in
-   `tuf-rgb.ino` and the "Current version" line at the top of this README.
+   `tuf-rgb/tuf-rgb.ino` and the "Current version" line at the top of this README.
 2. Run the tests, then build the installer:
 
    ```bash
@@ -427,7 +431,7 @@ arduino-cli config add board_manager.additional_urls \
 arduino-cli core update-index
 arduino-cli core install esp32:esp32@3.3.13
 
-cp secrets.h.example secrets.h   # then set both passwords in secrets.h
+cp tuf-rgb/secrets.h.example tuf-rgb/secrets.h   # then set both passwords in it
 ```
 
 Build (from `~/repos/afx517rgb`):
@@ -435,7 +439,7 @@ Build (from `~/repos/afx517rgb`):
 ```bash
 arduino-cli compile \
   --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc,CPUFreq=160,FlashSize=4M,PartitionScheme=default" \
-  --output-dir build .
+  --output-dir build tuf-rgb
 ```
 
 This writes the firmware image to `build/tuf-rgb.ino.bin`.
@@ -534,7 +538,7 @@ Then in WSL:
 ```bash
 arduino-cli upload -p /dev/ttyACM0 \
   --fqbn "esp32:esp32:esp32c3:CDCOnBoot=cdc,CPUFreq=160,FlashSize=4M,PartitionScheme=default,UploadSpeed=115200" \
-  --input-dir build .
+  --input-dir build tuf-rgb
 ```
 
 After a USB upload, the board stays in download mode (`waiting for download`
@@ -570,7 +574,7 @@ arduino-cli monitor -p /dev/ttyACM0 -c baudrate=115200
 | `BLEDevice.h: No such file` when compiling | Core 4.x is installed. Install `esp32:esp32@3.3.13`. |
 | No serial output after a USB upload | The board is in download mode. Replug it, then run `usbipd attach` again. |
 | `/dev/ttyACM0` missing | Run `usbipd attach --wsl --busid <BUSID>`. If `usbipd list` shows "Not shared", run `bind` first. |
-| Board runs (answers on USB serial) but never shows up over Bluetooth | Check `BLE_TX_POWER` in `tuf-rgb.ino`. The C3 SuperMini stops advertising above +9 dBm (tested at +12, +15 and +20). Firmware 0.3.1 had this bug; use 0.3.2 or newer. |
+| Board runs (answers on USB serial) but never shows up over Bluetooth | Check `BLE_TX_POWER` in `tuf-rgb/tuf-rgb.ino`. The C3 SuperMini stops advertising above +9 dBm (tested at +12, +15 and +20). Firmware 0.3.1 had this bug; use 0.3.2 or newer. |
 | Weak signal (below about -85 dBm in `tools\ble_watch.py`) | Metal near the antenna. Move the board toward a plastic part of the case, or use a C3 board with an external antenna. More transmit power doesn't work on the SuperMini. |
 
 ## Security notes
@@ -588,7 +592,7 @@ arduino-cli monitor -p /dev/ttyACM0 -c baudrate=115200
   flash.** Someone with physical access to the board could read them out.
   `secrets.h` is listed in `.gitignore`, so don't commit it.
 - To change a password:
-  1. Edit `secrets.h` and rebuild.
+  1. Edit `tuf-rgb/secrets.h` and rebuild.
   2. Upload with the **old** OTA password: in PowerShell, run
      `$env:TUF_OTA_PASSWORD = "<old>"` before `ble_ota.py`.
      (If you're only changing `CONTROL_PASSWORD`, the OTA password in
@@ -655,9 +659,9 @@ sends `SYNC` after each block to confirm the byte count.
 
 | Path | Purpose |
 |------|---------|
-| `tuf-rgb.ino` | Firmware |
-| `secrets.h` | Control and OTA passwords (not in version control) |
-| `secrets.h.example` | Template for `secrets.h` |
+| `tuf-rgb/tuf-rgb.ino` | Firmware (the folder name must match the sketch name for Arduino) |
+| `tuf-rgb/secrets.h` | Control and OTA passwords (not in version control) |
+| `tuf-rgb/secrets.h.example` | Template for `secrets.h` |
 | `tools/rgb.py` | Bluetooth light control (Windows) |
 | `tools/ble_ota.py` | Bluetooth firmware updater (Windows) |
 | `tools/tufrgb_ble.py` | Shared code for the two scripts above |

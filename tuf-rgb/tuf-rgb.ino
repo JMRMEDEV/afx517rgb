@@ -1,8 +1,12 @@
 /*
  * TUF RGB Keyboard Controller
- * Firmware V0.3 - Bench Prototype
+ * Firmware V0.3
  * Target: ESP32-C3 SuperMini
  * Arduino ESP32 Core 3.x (tested on 3.3.13, NimBLE backend)
+ *
+ * New in V0.3.3:
+ *  - Once settings have been saved (SAVE), the controller boots with the
+ *    lights on, using them. Never saved: it still boots with the lights off.
  *
  * New in V0.3.2:
  *  - Bluetooth transmit power pinned at +9 dBm. V0.3.1 used +20 dBm,
@@ -47,7 +51,7 @@
 #error "secrets.h must define OTA_PASSWORD and CONTROL_PASSWORD"
 #endif
 
-#define FW_VERSION "0.3.2"
+#define FW_VERSION "0.3.3"
 
 // ================= HARDWARE =================
 
@@ -294,14 +298,14 @@ void saveSettings() {
   };
 
   if (preferences.putBytes("cfg", &s, sizeof(s)) == sizeof(s)) {
-    Serial.println("Settings saved");
+    Serial.println("Settings saved. The lights will turn on with them at power-up.");
   } else {
     Serial.println("Save failed");
   }
 }
 
 void loadSettings() {
-  // Always boot OFF during prototype testing.
+  // Never saved: boot with the lights off.
   enabled = false;
 
   if (!storageReady || !preferences.isKey("cfg")) return;
@@ -319,6 +323,10 @@ void loadSettings() {
   brightness = s.brightness <= 100 ? s.brightness : 25;
   mode = s.mode < MODE_COUNT ? s.mode : (uint8_t)MODE_SOLID;
   speed = (s.speed >= 1 && s.speed <= 10) ? s.speed : 5;
+
+  // Saved at least once: come back on with the saved look.
+  enabled = true;
+  animationStart = millis();
 }
 
 // ================= HARDWARE TEST =================
