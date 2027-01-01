@@ -254,6 +254,37 @@ saves a screenshot.
 The installer is large (about 120 MB) because it includes its own copy of
 Chromium.
 
+**Release a new version:**
+
+1. Set the new version in `package.json` (`"version"`). The installer file
+   name comes from it. If the firmware changed too, update `FW_VERSION` in
+   `tuf-rgb.ino` and the "Current version" line at the top of this README.
+2. Run the tests, then build the installer:
+
+   ```bash
+   npm test
+   npm run dist
+   ```
+
+   This writes `dist/TUF-RGB-Control-Center-Setup-<version>.exe`. It doesn't
+   need `secrets.h`, and the installer contains no passwords.
+3. Commit and push the version change, for example
+   `git commit -am "chore: release 0.4.0"`.
+4. Create the GitHub release and attach the installer:
+
+   ```bash
+   VERSION=0.4.0
+   gh release create "v$VERSION" "dist/TUF-RGB-Control-Center-Setup-$VERSION.exe" \
+     --title "TUF RGB Control Center $VERSION" --notes "What changed in this version."
+   ```
+
+   Add the installer's SHA-256 (`sha256sum dist/*.exe`) to the notes so people
+   can verify the download. The "Install on Windows" section links to
+   `releases/latest`, so new releases are picked up automatically.
+
+Don't attach the firmware image (`build/tuf-rgb.ino.bin`) to a release. It is
+compiled with your passwords from `secrets.h` and contains them in plain text.
+
 ### Control Center (browser version)
 
 The same app also runs in Chrome or Edge from a small local server, without
