@@ -107,6 +107,73 @@ async function test(name, fn) {
     assert.deepEqual(calls, ["B"]);
   });
 
+  await test("auto mode picks the remembered device immediately, no dialog", async () => {
+    const clock = fakeClock(); const calls = []; let dialogs = 0;
+    const choose = createDeviceChooser({ ask: async () => { dialogs++; return "x"; }, ...clock });
+    choose.arm("B");
+    choose([dev("A"), dev("B")], (id) => calls.push(id));
+    assert.deepEqual(calls, ["B"]);          // no settle delay
+    await clock.advance(30000);
+    assert.equal(dialogs, 0);
+    assert.deepEqual(calls, ["B"]);
+  });
+
+  await test("auto mode waits for the remembered device to show up", async () => {
+    const clock = fakeClock(); const calls = [];
+    const choose = createDeviceChooser({ ask: async () => "x", ...clock });
+    choose.arm("B");
+    choose([dev("A")], (id) => calls.push(id));
+    await clock.advance(5000);
+    assert.deepEqual(calls, []);             // other controllers are ignored
+    choose([dev("A"), dev("B")], (id) => calls.push(id));
+    assert.deepEqual(calls, ["B"]);
+  });
+
+  await test("auto mode gives up quietly when the device never appears", async () => {
+    const clock = fakeClock(); const calls = []; let dialogs = 0;
+    const choose = createDeviceChooser({ ask: async () => { dialogs++; return "x"; }, autoTimeoutMs: 6000, ...clock });
+    choose.arm("B");
+    choose([dev("A"), dev("C")], (id) => calls.push(id));
+    await clock.advance(5900);
+    assert.deepEqual(calls, []);
+    await clock.advance(200);
+    assert.deepEqual(calls, [""]);
+    assert.equal(dialogs, 0);
+  });
+
+  await test("arming applies to one request only", async () => {
+    const clock = fakeClock(); const calls = [];
+    const choose = createDeviceChooser({ ask: async (d) => d[1].deviceId, ...clock });
+    choose.arm("B");
+    choose([dev("B")], (id) => calls.push(["auto", id]));
+    choose([dev("A"), dev("B")], (id) => calls.push(["manual", id]));
+    await clock.advance(2100);
+    assert.deepEqual(calls, [["auto", "B"], ["manual", "B"]]);
+  });
+
+  await test("disarm cancels a pending auto request", async () => {
+    const clock = fakeClock(); const calls = [];
+    const choose = createDeviceChooser({ ask: async () => "x", ...clock });
+    choose.arm("B");
+    choose.disarm();
+    choose([dev("A")], (id) => calls.push(id));
+    await clock.advance(2100);
+    assert.deepEqual(calls, ["A"]);          // behaves as a manual request
+  });
+
+  await test("repeated reports of the same device don't postpone the choice", async () => {
+    // Windows re-reports every advertisement, about every 1.5 s. Only a
+    // change in the set of devices may restart the settle wait.
+    const clock = fakeClock(); const calls = [];
+    const choose = createDeviceChooser({ ask: async () => "x", ...clock });
+    choose([], (id) => calls.push(id));
+    for (let i = 0; i < 6; i++) {
+      await clock.advance(500);
+      choose([dev("A")], (id) => calls.push(id));
+    }
+    assert.deepEqual(calls, ["A"]);
+  });
+
   console.log(failures ? `\n${failures} FAILED` : "\nAll passed");
   process.exit(failures ? 1 : 0);
 })();

@@ -60,6 +60,14 @@ can try colors and effects first.
 Nothing gets paired in Windows Settings. If Connect fails, see
 [Troubleshooting](#troubleshooting).
 
+**Automatic reconnect:** after you have connected once, the app looks for
+that same controller each time it starts and connects by itself, without
+asking. If the controller isn't in range within about 30 seconds, the app
+stays disconnected and **Connect** works as usual. Untick **Connect
+automatically on start** in the **Access** card to turn this off. It only
+connects; you still unlock with the password, or automatically if you ticked
+**Remember on this computer**.
+
 ### 2. Unlock
 
 Everything except the preview is greyed out until you unlock. In the
@@ -534,6 +542,7 @@ arduino-cli monitor -p /dev/ttyACM0 -c baudrate=115200
 |---------|-----|
 | `Bluetooth radio is not powered on` | Turn on Windows Bluetooth. |
 | `TUF-RGB not found` | Check that the board has power and that no phone is connected to it. Run `py -3 ...\tools\ble_scan.py` to list what Windows can see. |
+| Controller disappears after using another app, and only a replug brings it back | Another program still holds the Bluetooth link, most often an open browser tab with the Control Center. The controller doesn't advertise while it is connected. Close those tabs and apps; it shows up again within a few seconds. |
 | `AUTH failed: ERR AUTH` | Wrong password. The board then refuses new attempts for 3 s. |
 | `ERR LOCKED` | Wait 3 s after a failed password attempt. |
 | `ERR AUTH REQUIRED` | A Bluetooth command was sent before authenticating. Use `rgb.py`. |

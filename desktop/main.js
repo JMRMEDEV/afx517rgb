@@ -6,6 +6,7 @@
 
 const { app, BrowserWindow, Menu, dialog, protocol, session, shell } = require("electron");
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 const path = require("node:path");
 const { createDeviceChooser } = require("./chooser");
 
@@ -51,6 +52,34 @@ function registerAppProtocol() {
 
 let mainWindow = null;
 
+// ---- last controller (for auto-connect) ----------------------------------
+// Electron's deviceId is the Bluetooth address, which stays the same between
+// runs. Stored per Windows user in the app's data folder.
+
+const lastDeviceFile = () => path.join(app.getPath("userData"), "last-device.json");
+
+function loadLastDevice() {
+  try {
+    const data = JSON.parse(fsSync.readFileSync(lastDeviceFile(), "utf8"));
+    if (typeof data.deviceId === "string" && data.deviceId.length > 0 && data.deviceId.length <= 100) {
+      return data;
+    }
+  } catch {
+    // none saved yet, or unreadable: treat as no remembered controller
+  }
+  return null;
+}
+
+function saveLastDevice(deviceId, devices) {
+  const name = devices.find((d) => d.deviceId === deviceId)?.deviceName || "";
+  try {
+    fsSync.mkdirSync(app.getPath("userData"), { recursive: true });
+    fsSync.writeFileSync(lastDeviceFile(), JSON.stringify({ deviceId, name }));
+  } catch (error) {
+    console.error("Couldn't save the last controller:", error.message);
+  }
+}
+
 function askWhichDevice(devices) {
   const buttons = devices.map((d) => `${d.deviceName || "Unnamed"} (${d.deviceId.slice(-8)})`);
   buttons.push("Cancel");
@@ -89,9 +118,30 @@ function createWindow() {
   const { webContents } = mainWindow;
 
   const chooser = createDeviceChooser({ ask: askWhichDevice });
+  const debugBluetooth = process.argv.includes("--debug-bluetooth");
   webContents.on("select-bluetooth-device", (event, devices, callback) => {
     event.preventDefault();
-    chooser(devices, callback);
+    if (debugBluetooth) {
+      console.log("[bt] scan update:", JSON.stringify(devices.map((d) => [d.deviceName, d.deviceId])));
+    }
+    chooser(devices, (deviceId) => {
+      if (deviceId) saveLastDevice(deviceId, devices);
+      callback(deviceId);
+    });
+  });
+
+  // Reconnect to the last controller on startup. The page checks the user's
+  // "Connect automatically" setting. executeJavaScript(..., true) counts as
+  // a user gesture, which Web Bluetooth requires to start a search.
+  webContents.once("did-finish-load", () => {
+    const last = loadLastDevice();
+    if (!last) return;
+
+    chooser.arm(last.deviceId);
+    webContents
+      .executeJavaScript('window.tufrgbAutoConnect ? window.tufrgbAutoConnect() : "unavailable"', true)
+      .catch(() => {})
+      .finally(() => chooser.disarm());
   });
 
   // The app never needs to leave its own origin.
@@ -120,7 +170,8 @@ async function runSmokeTest(window) {
 
   await new Promise((resolve) => window.webContents.once("did-finish-load", resolve));
   window.show();   // hidden windows may not paint, which gives blank captures
-  await new Promise((resolve) => setTimeout(resolve, 2500));
+  const delay = Number(process.argv.find((a) => a.startsWith("--smoke-delay="))?.slice(14)) || 2500;
+  await new Promise((resolve) => setTimeout(resolve, delay));
 
   const title = await window.webContents.executeJavaScript("document.title");
   const facts = await window.webContents.executeJavaScript(`({
@@ -128,14 +179,21 @@ async function runSmokeTest(window) {
     bluetooth: "bluetooth" in navigator,
     subtle: Boolean(crypto.subtle),
     keys: document.querySelectorAll(".key").length,
+    connection: document.getElementById("connText").textContent,
+    lock: document.getElementById("lockBadge").textContent,
+    lights: document.getElementById("chipColor").textContent + " " + document.getElementById("chipPower").textContent + " " + document.getElementById("chipMode").textContent,
   })`);
   const image = await window.webContents.capturePage();
   const target = process.argv.find((a) => a.startsWith("--smoke="))?.slice(8) || "smoke.png";
   await fs.writeFile(target, image.toPNG());
 
   // Optional: connect to a powered controller and read its status line.
+  //   --smoke-ble            connect, read, disconnect, quit
+  //   --smoke-ble-keep       connect, read, quit while still connected
+  //   --smoke-hold=<ms>      stay open this long after the Bluetooth step
   let ble = null;
-  if (process.argv.includes("--smoke-ble")) {
+  if (process.argv.some((a) => a.startsWith("--smoke-ble"))) {
+    const keep = process.argv.includes("--smoke-ble-keep");
     ble = await window.webContents
       .executeJavaScript(`(async () => {
         const SERVICE = "7b910001-8e50-4b31-a390-2026f1517001";
@@ -146,14 +204,18 @@ async function runSmokeTest(window) {
           const server = await device.gatt.connect();
           const service = await server.getPrimaryService(SERVICE);
           const value = await (await service.getCharacteristic(STATUS)).readValue();
-          device.gatt.disconnect();
-          return { ok: true, name: device.name, status: new TextDecoder().decode(value) };
+          if (!${keep}) device.gatt.disconnect();
+          return { ok: true, name: device.name, status: new TextDecoder().decode(value), kept: ${keep} };
         } catch (error) {
           return { ok: false, error: String(error) };
         }
       })()`, true)   // true = counts as a user gesture, which requestDevice needs
       .catch((error) => ({ ok: false, error: String(error) }));
+    console.log(`[smoke] bluetooth step done ${new Date().toISOString()}`);
   }
+
+  const hold = Number(process.argv.find((a) => a.startsWith("--smoke-hold="))?.slice(13)) || 0;
+  if (hold) await new Promise((resolve) => setTimeout(resolve, hold));
 
   console.log(JSON.stringify({ title, ...facts, errors, screenshot: target, ble }));
   app.exit(errors.length || (ble && !ble.ok) ? 1 : 0);

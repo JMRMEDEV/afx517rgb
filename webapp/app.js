@@ -13,6 +13,10 @@ const PRESETS = [
 ];
 
 const PASSWORD_KEY = "tufrgb.controlPassword";
+const AUTO_CONNECT_KEY = "tufrgb.autoConnect";
+
+// On unless the user turned it off.
+const autoConnectEnabled = () => localStorage.getItem(AUTO_CONNECT_KEY) !== "off";
 
 // Mirrors the controller. Updated optimistically on input and corrected
 // by status notifications from the device.
@@ -303,11 +307,42 @@ async function connectClicked() {
     }
   } catch (error) {
     setConnection("off", "Disconnected");
-    if (error.name === "NotFoundError") return;   // chooser closed
+    if (error.name === "NotFoundError") {
+      // Search timed out or the chooser was cancelled. The usual cause is
+      // another app or browser tab still holding the controller's only link.
+      const hint = "No controller selected. Check that it's powered, and close other apps or browser tabs connected to it. It accepts one connection at a time.";
+      toast(hint);
+      log("info", hint);
+      return;
+    }
     toast(error.message, "error");
     log("error", error.message);
   }
 }
+
+// Called by the desktop app right after it starts, when a controller was
+// used before. The desktop shell narrows the search to that controller.
+// Returns a short status string for logging.
+window.tufrgbAutoConnect = async () => {
+  if (!autoConnectEnabled()) return "disabled";
+  if (device.connected || !TufRgbDevice.supported) return "skipped";
+
+  setConnection("busy", "Connecting…");
+  log("info", "Looking for the last controller…");
+  try {
+    await device.choose();
+    return "connected";
+  } catch (error) {
+    setConnection("off", "Disconnected");
+    if (error.name === "NotFoundError") {
+      log("info", "Last controller not found. Click Connect to search again.");
+      return "not-found";
+    }
+    toast(error.message, "error");
+    log("error", error.message);
+    return "error";
+  }
+};
 
 async function unlock() {
   const password = $("ctrlPass").value;
@@ -562,6 +597,10 @@ function bindControls() {
   $("authForm").addEventListener("submit", (event) => { event.preventDefault(); unlock(); });
   $("rememberPass").addEventListener("change", (event) => {
     if (!event.target.checked) localStorage.removeItem(PASSWORD_KEY);
+  });
+  $("autoConnect").checked = autoConnectEnabled();
+  $("autoConnect").addEventListener("change", (event) => {
+    localStorage.setItem(AUTO_CONNECT_KEY, event.target.checked ? "on" : "off");
   });
   $("fwFile").addEventListener("change", fileChosen);
   $("otaPass").addEventListener("input", updateOtaButton);
