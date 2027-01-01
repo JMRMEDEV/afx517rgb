@@ -1,7 +1,7 @@
 {
   "name": "tuf-rgb-control-center",
   "productName": "TUF RGB Control Center",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Desktop control center for the TUF RGB keyboard backlight controller.",
   "author": "Josue Martinez-Rodriguez",
   "private": true,
